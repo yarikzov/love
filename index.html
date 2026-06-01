@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>heart.PROTOCOL_v2.0 — i love you</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap');
+
+:root {
+  --red: #cc0000;
+  --red-bright: #ff2222;
+  --red-dim: #880000;
+  --red-glow: rgba(200,0,0,0.4);
+  --white: #f0f0f0;
+  --grey: #888;
+  --bg: #0a0a0a;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%; height: 100%;
+  background: var(--bg);
+  color: var(--white);
+  font-family: 'Share Tech Mono', monospace;
+  overflow: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px, transparent 3px,
+    rgba(0,0,0,0.10) 3px, rgba(0,0,0,0.10) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+#login-screen {
+  position: fixed; inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.terminal {
+  width: 100%;
+  max-width: 480px;
+  padding: 28px 24px;
+  border: 1px solid var(--red-dim);
+  background: rgba(10,0,0,0.92);
+  box-shadow: 0 0 40px var(--red-glow);
+  position: relative;
+}
+
+.terminal::before {
+  content: '';
+  position: absolute;
+  top: -1px; left: 20px; right: 20px; height: 2px;
+  background: var(--red);
+  box-shadow: 0 0 10px var(--red-bright);
+}
+
+.sys-line {
+  color: var(--red-bright);
+  font-size: clamp(11px, 2.5vw, 13px);
+  margin-bottom: 5px;
+  letter-spacing: 0.04em;
+  word-break: break-all;
+}
+
+.blink-cursor::after {
+  content: '█';
+  animation: blink 1s step-end infinite;
+  color: var(--red);
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+.title-line {
+  font-family: 'VT323', monospace;
+  font-size: clamp(36px, 10vw, 56px);
+  color: var(--white);
+  text-shadow: 0 0 20px rgba(255,255,255,0.3);
+  line-height: 1;
+  margin: 16px 0 6px;
+}
+
+.sub-line {
+  color: var(--grey);
+  font-size: clamp(9px, 2vw, 12px);
+  margin-bottom: 20px;
+  letter-spacing: 0.08em;
+  word-break: break-all;
+}
+
+hr.divider {
+  border: none;
+  border-top: 1px solid var(--red-dim);
+  margin: 16px 0;
+  opacity: 0.5;
+}
+
+.prompt-label {
+  color: var(--red);
+  font-size: clamp(10px, 2.5vw, 12px);
+  letter-spacing: 0.1em;
+  margin-bottom: 5px;
+}
+.prompt-label span { color: var(--grey); }
+
+.input-row {
+  display: flex;
+  align-items: center;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(200,0,0,0.3);
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.input-row:focus-within {
+  border-color: var(--red);
+  box-shadow: 0 0 12px var(--red-glow);
+}
+.prompt-arrow {
+  color: var(--red);
+  margin-right: 8px;
+  font-size: 14px;
+  user-select: none;
+  flex-shrink: 0;
+}
+.input-row input {
+  background: transparent;
+  border: none; outline: none;
+  color: var(--white);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: clamp(14px, 4vw, 16px);
+  width: 100%;
+  font-size: max(16px, 1em);
+}
+.input-row input::placeholder { color: #444; }
+
+.decrypt-btn {
+  width: 100%;
+  padding: 14px;
+  margin-top: 6px;
+  background: var(--red);
+  color: var(--white);
+  border: none;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: clamp(13px, 3.5vw, 15px);
+  letter-spacing: 0.18em;
+  cursor: pointer;
+  text-transform: uppercase;
+  box-shadow: 0 0 20px rgba(200,0,0,0.5);
+  transition: background 0.2s, box-shadow 0.2s;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.decrypt-btn:hover, .decrypt-btn:active {
+  background: var(--red-bright);
+  box-shadow: 0 0 35px rgba(255,30,30,0.7);
+}
+
+.error-line {
+  color: var(--red-bright);
+  font-size: clamp(10px, 2.5vw, 12px);
+  margin-top: 12px;
+  min-height: 16px;
+  letter-spacing: 0.05em;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.error-line.show { opacity: 1; }
+
+.hint-line {
+  color: #555;
+  font-size: clamp(9px, 2vw, 11px);
+  text-align: center;
+  margin-top: 14px;
+  letter-spacing: 0.05em;
+}
+
+#boot-overlay {
+  position: fixed; inset: 0;
+  background: var(--bg);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(24px, 6vw, 60px);
+  font-size: clamp(11px, 3vw, 14px);
+  color: var(--red-bright);
+  letter-spacing: 0.06em;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s;
+}
+#boot-overlay.show { opacity: 1; pointer-events: all; }
+
+.boot-line { opacity: 0; margin-bottom: 4px; transition: opacity 0.1s; word-break: break-all; }
+.boot-line.vis { opacity: 1; }
+.boot-line .ok  { color: #00ff41; }
+.boot-line .dim { color: var(--grey); }
+
+#love-screen {
+  display: none;
+  position: fixed; inset: 0;
+  background: var(--bg);
+}
+#love-screen.active { display: block; }
+
+#heart-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="terminal">
+    <div class="sys-line"><span>[</span>system<span>]</span> Initializing heart.PROTOCOL_v2.0<span class="blink-cursor"></span></div>
+    <div class="sys-line" style="color:var(--grey);font-size:11px;margin-bottom:0;">> One encrypted package found for you.</div>
+    <div class="title-line">Access.</div>
+    <div class="sub-line">// SECURE_CHANNEL :: AUTH_REQUIRED</div>
+    <hr class="divider">
+    <div class="prompt-label">LOGIN_ID <span>// access code</span></div>
+    <div class="input-row">
+      <span class="prompt-arrow">></span>
+      <input type="text" id="username" placeholder="user_id..." autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="none">
+    </div>
+    <div class="prompt-label">PASSWORD <span>// encrypted</span></div>
+    <div class="input-row">
+      <span class="prompt-arrow">></span>
+      <input type="password" id="password" placeholder="••••••••" autocomplete="off">
+    </div>
+    <button class="decrypt-btn" onclick="tryLogin()">🔒 DECRYPT MESSAGE</button>
+    <div class="error-line" id="error-line">> ERROR :: ACCESS_DENIED — invalid credentials</div>
+    <div class="hint-line">(press Enter or tap button)</div>
+  </div>
+</div>
+
+<div id="boot-overlay">
+  <div class="boot-line" id="b0"><span class="dim">[0.001]</span> Loading heart.PROTOCOL_v2.0 ......... <span class="ok">OK</span></div>
+  <div class="boot-line" id="b1"><span class="dim">[0.042]</span> Decrypting package .................. <span class="ok">OK</span></div>
+  <div class="boot-line" id="b2"><span class="dim">[0.103]</span> Parsing feelings.dat ................ <span class="ok">OK</span></div>
+  <div class="boot-line" id="b3"><span class="dim">[0.218]</span> Rendering love matrix ............... <span class="ok">OK</span></div>
+  <div class="boot-line" id="b4"><span class="dim">[0.341]</span> Calibrating heart_shape ............. <span class="ok">OK</span></div>
+  <div class="boot-line" id="b5"><span class="dim">[0.512]</span> Compiling i_love_you × ∞ ........... <span class="ok">OK</span></div>
+  <div class="boot-line" id="b6" style="margin-top:14px;color:var(--white);font-size:clamp(12px,4vw,16px);letter-spacing:0.12em;">> DECRYPTION COMPLETE. OPENING MESSAGE...</div>
+</div>
+
+<div id="love-screen">
+  <canvas id="heart-canvas"></canvas>
+</div>
+
+<script>
+  const CORRECT_LOGIN    = "pypik";
+  const CORRECT_PASSWORD = "131208";
+
+  const loginScreen = document.getElementById('login-screen');
+  const loveScreen  = document.getElementById('love-screen');
+  const bootOverlay = document.getElementById('boot-overlay');
+  const errorLine   = document.getElementById('error-line');
+
+  document.getElementById('username').addEventListener('keydown', e => { if (e.key === 'Enter') tryLogin(); });
+  document.getElementById('password').addEventListener('keydown', e => { if (e.key === 'Enter') tryLogin(); });
+
+  function tryLogin() {
+    const u = document.getElementById('username').value.trim().toLowerCase();
+    const p = document.getElementById('password').value.trim();
+    if (u === CORRECT_LOGIN.toLowerCase() && p === CORRECT_PASSWORD) {
+      triggerBoot();
+    } else {
+      errorLine.classList.add('show');
+      loginScreen.querySelector('.terminal').style.animation = 'shake 0.4s ease';
+      setTimeout(() => { loginScreen.querySelector('.terminal').style.animation = ''; }, 400);
+    }
+  }
+
+  function triggerBoot() {
+    loginScreen.style.opacity = '0';
+    loginScreen.style.transition = 'opacity 0.4s';
+    setTimeout(() => { loginScreen.style.display = 'none'; }, 400);
+
+    bootOverlay.classList.add('show');
+    ['b0','b1','b2','b3','b4','b5','b6'].forEach((id, i) => {
+      setTimeout(() => document.getElementById(id).classList.add('vis'), i * 180);
+    });
+
+    setTimeout(() => {
+      bootOverlay.style.opacity = '0';
+      setTimeout(() => {
+        bootOverlay.classList.remove('show');
+        loveScreen.classList.add('active');
+        buildHeart();
+      }, 600);
+    }, 7 * 180 + 600);
+  }
+
+  function buildHeart() {
+    const canvas = document.getElementById('heart-canvas');
+    const ctx = canvas.getContext('2d');
+    
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    
+    function resizeCanvas() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      centerX = width / 2;
+      centerY = height / 2;
+      initParticles();
+    }
+    
+    let centerX = width / 2;
+    let centerY = height / 2;
+    
+    // Правильная формула сердца
+    function heartX(t) {
+      return 16 * Math.pow(Math.sin(t), 3);
+    }
+    function heartY(t) {
+      return 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+    }
+    
+    let particles = [];
+    let settled = false;
+    let animationId = null;
+    
+    function generateTargets() {
+      const baseScale = Math.min(width, height) * 0.022;
+      const targets = [];
+      
+      // Только контур + 1 внутренний слой — чтобы не перекрывалось
+      for (let t = 0; t < Math.PI * 2; t += 0.035) {
+        const x = heartX(t) * baseScale;
+        const y = -heartY(t) * baseScale;
+        targets.push({ x: x, y: y });
+      }
+      
+      // Один внутренний слой для объема (не густо)
+      for (let t = 0; t < Math.PI * 2; t += 0.045) {
+        for (const r of [0.55, 0.75]) {
+          const x = heartX(t) * r * baseScale;
+          const y = -heartY(t) * r * baseScale;
+          targets.push({ x: x, y: y });
+        }
+      }
+      
+      return targets;
+    }
+    
+    function initParticles() {
+      const targets = generateTargets();
+      particles = targets.map((tgt, idx) => ({
+        tx: centerX + tgt.x,
+        ty: centerY + tgt.y,
+        x: centerX + (Math.random() - 0.5) * width * 1.6,
+        y: centerY + (Math.random() - 0.5) * height * 1.5,
+        speed: 0.03 + Math.random() * 0.025,
+        phase: Math.random() * Math.PI * 2,
+        text: 'i love you'
+      }));
+      settled = false;
+    }
+    
+    // МЕЛКИЙ шрифт
+    const getFontSize = () => Math.round(Math.min(width, height) * 0.016);
+    
+    function draw() {
+      if (!ctx) return;
+      
+      ctx.fillStyle = 'rgba(8, 0, 0, 0.12)';
+      ctx.fillRect(0, 0, width, height);
+      
+      let settledCount = 0;
+      const now = Date.now() / 1000;
+      
+      for (const p of particles) {
+        p.x += (p.tx - p.x) * p.speed;
+        p.y += (p.ty - p.y) * p.speed;
+        
+        const dist = Math.hypot(p.tx - p.x, p.ty - p.y);
+        if (dist < 1.5) settledCount++;
+        
+        // Ярко-красный
+        const norm = Math.min(dist / 50, 1);
+        const alpha = 0.55 + (1 - norm) * 0.55;
+        const flicker = 0.92 + Math.sin(now * 2.8 + p.phase) * 0.08;
+        
+        ctx.shadowBlur = dist < 20 ? 12 : 5;
+        ctx.shadowColor = `rgba(255, 30, 40, ${0.8 * (1 - norm)})`;
+        ctx.globalAlpha = alpha * flicker;
+        ctx.fillStyle = `hsl(0, 100%, 55%)`;
+        ctx.font = `${getFontSize()}px 'Share Tech Mono', monospace`;
+        
+        ctx.fillText(p.text, p.x, p.y);
+      }
+      
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+      
+      if (!settled && settledCount > particles.length * 0.87) {
+        settled = true;
+      }
+      
+      animationId = requestAnimationFrame(draw);
+    }
+    
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+    });
+    
+    resizeCanvas();
+    initParticles();
+    draw();
+  }
+</script>
+</body>
+</html>
